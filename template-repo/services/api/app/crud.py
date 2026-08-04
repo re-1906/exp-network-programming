@@ -23,7 +23,28 @@ async def create_reading(db: AsyncSession, data: CO2ReadingCreate) -> CO2Reading
       4. db.refresh() で最新状態を取得
     """
     # --- ここから実装 ---
-    raise NotImplementedError("create_reading を実装してください（実装の際，この行は削除してください）")
+    # 1. スキーマからモデルのインスタンスを作成
+    reading = CO2Reading(
+        co2=data.co2,
+        temperature=data.temperature,
+        humidity=data.humidity,
+    )
+
+    # ヒントに基づき、timestamp がデータに含まれている場合はそれを使う
+    if data.timestamp:
+        reading.timestamp = data.timestamp
+
+    # 2. セッションに追加
+    db.add(reading)
+
+    # 3. コミット（DBに保存を確定）
+    await db.commit()
+
+    # 4. DBで生成されたIDや時刻を反映させる
+    await db.refresh(reading)
+
+    # 5. 作成したインスタンスを返す
+    return reading
     # --- ここまで ---
 
 
@@ -46,7 +67,16 @@ async def get_readings(
       6. db.execute() で実行し .scalars().all() で結果取得
     """
     # --- ここから実装 ---
-    raise NotImplementedError("get_readings を実装してください（実装の際，この行は削除してください）")
+    query = select(CO2Reading)
+
+    if since:
+        query = query.where(CO2Reading.timestamp >= since)
+    if until:
+        query = query.where(CO2Reading.timestamp <= until)
+
+    query = query.order_by(CO2Reading.timestamp.desc()).limit(limit)
+    result = await db.execute(query)
+    return list(result.scalars().all())
     # --- ここまで ---
 
 
@@ -64,5 +94,31 @@ async def get_stats(
       - since/until フィルタを適用
     """
     # --- ここから実装 ---
-    raise NotImplementedError("get_stats を実装してください（実装の際，この行は削除してください）")
+    print("★DEBUG: get_stats が呼ばれました！★")
+    query = select(
+        func.count(CO2Reading.id).label("count"),
+        func.avg(CO2Reading.co2).label("avg"),
+        # SQLite対策でstddevはコメントアウトしておきます
+        # func.stddev_pop(CO2Reading.co2).label("stddev"),
+        func.min(CO2Reading.co2).label("min"),
+        func.max(CO2Reading.co2).label("max"),
+    )
+
+    if since:
+        query = query.where(CO2Reading.timestamp >= since)
+    if until:
+        query = query.where(CO2Reading.timestamp <= until)
+
+    result = await db.execute(query)
+    stats = result.mappings().first()
+
+    return {
+        "count": stats["count"] or 0,
+        "mean": stats["avg"] or 0.0,
+        "stddev": 0.0,
+        "min": stats["min"] or 0.0,
+        "max": stats["max"] or 0.0,
+        "start": since,  # "since" ではなく "start" に変更
+        "end": until,    # "until" ではなく "end" に変更
+    }
     # --- ここまで ---

@@ -25,7 +25,11 @@ async def post_reading(
     TODO: create_reading を呼び出して結果を返す。
     """
     # --- ここから実装 ---
-    raise NotImplementedError("POST /co2/ を実装してください（実装の際，この行は削除してください）")
+    # 先ほど作成した crud の create_reading 関数を呼び出す
+    reading = await create_reading(db, data)
+    
+    # 保存されたデータをそのまま返す
+    return reading
     # --- ここまで ---
 
 
@@ -41,7 +45,16 @@ async def list_readings(
     TODO: get_readings を呼び出して結果を返す。
     """
     # --- ここから実装 ---
-    raise NotImplementedError("GET /co2/ を実装してください（実装の際，この行は削除してください）")
+    # crud.py で作った get_readings 関数を呼び出す
+    readings = await get_readings(
+        db, 
+        since=since, 
+        until=until, 
+        limit=limit
+    )
+    
+    # 取得したリストをそのまま返す
+    return readings
     # --- ここまで ---
 
 
@@ -56,5 +69,13 @@ async def reading_stats(
     TODO: get_stats を呼び出して結果を返す。
     """
     # --- ここから実装 ---
-    raise NotImplementedError("GET /co2/stats を実装してください（実装の際，この行は削除してください）")
+    # 1. crud.py で作成した get_stats 関数を呼び出す
+    stats = await get_stats(
+        db,
+        since=since,
+        until=until
+    )
+
+    # 2. 取得した統計結果の辞書をそのまま返す
+    return stats
     # --- ここまで ---

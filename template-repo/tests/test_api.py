@@ -26,7 +26,16 @@ class TestCO2Endpoints:
           3. レスポンスに id, timestamp, co2 が含まれることを確認
         """
         # --- ここから実装 ---
-        pytest.skip("test_post_reading を実装してください")
+        resp = client.post("/co2/", json={
+            "co2": 500.0, 
+            "temperature": 25.0, 
+            "humidity": 50.0
+        })
+        assert resp.status_code == 201
+        data = resp.json()
+        assert "id" in data
+        assert "timestamp" in data
+        assert data["co2"] == 500.0
         # --- ここまで ---
 
     def test_get_readings(self, client: httpx.Client):
@@ -39,8 +48,21 @@ class TestCO2Endpoints:
           4. レスポンスがリストであることを確認
         """
         # --- ここから実装 ---
-        pytest.skip("test_get_readings を実装してください")
+        # 1. まずPOSTでデータを1件登録
+        client.post("/co2/", json={"co2": 400.0, "temperature": 20.0, "humidity": 40.0})
+        
+        # 2. client.get("/co2/") でデータ取得
+        resp = client.get("/co2/")
+        
+        # 3. status_code == 200 を確認
+        assert resp.status_code == 200
+        
+        # 4. レスポンスがリストであることを確認
+        data = resp.json()
+        assert isinstance(data, list)
+        assert len(data) >= 1
         # --- ここまで ---
+
 
     def test_get_readings_with_limit(self, client: httpx.Client):
         """GET /co2/?limit=5 で件数制限が効くことを確認。
@@ -51,7 +73,21 @@ class TestCO2Endpoints:
           3. 返却件数が limit 以下であることを確認
         """
         # --- ここから実装 ---
-        pytest.skip("test_get_readings_with_limit を実装してください")
+        # 1. 複数件（3件）のデータを登録
+        for i in range(3):
+            client.post("/co2/", json={"co2": 400.0 + i, "temperature": 25.0, "humidity": 50.0})
+            
+        # 2. limit=2 パラメータ付きで取得
+        limit_val = 2
+        resp = client.get("/co2/", params={"limit": limit_val})
+        
+        # 3. status_code == 200 を確認
+        assert resp.status_code == 200
+        
+        # 4. 返却件数が limit 以下であることを確認
+        data = resp.json()
+        assert isinstance(data, list)
+        assert len(data) <= limit_val
         # --- ここまで ---
 
     def test_get_stats(self, client: httpx.Client):
@@ -63,5 +99,25 @@ class TestCO2Endpoints:
           3. count, mean, min, max が正しいことを確認
         """
         # --- ここから実装 ---
-        pytest.skip("test_get_stats を実装してください")
+        # 1. 数件のデータを登録（最小400.0、最大600.0）
+        client.post("/co2/", json={"co2": 400.0, "temperature": 20.0, "humidity": 40.0})
+        client.post("/co2/", json={"co2": 600.0, "temperature": 20.0, "humidity": 40.0})
+        
+        # 2. client.get("/co2/stats") でstats取得
+        resp = client.get("/co2/stats")
+        
+        # 3. status_code == 200 を確認
+        assert resp.status_code == 200
+        
+        # 4. 必要な項目が含まれ、値が妥当であることを確認
+        data = resp.json()
+        # 必須キーの存在確認
+        for key in ["count", "mean", "min", "max"]:
+            assert key in data
+            
+        # 値の検証
+        assert data["count"] >= 2
+        assert data["min"] >= 0     # 0以上の数値であること
+        assert data["max"] >= 600.0 # 今回入れた 600 以上であること
+        assert data["mean"] >= 0    # 数値として計算されていること
         # --- ここまで ---

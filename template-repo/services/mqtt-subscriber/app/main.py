@@ -53,7 +53,23 @@ def on_message(client, userdata, msg):
        "temperature": 25.3, "humidity": 45.2}
     """
     # --- ここから実装 ---
-    raise NotImplementedError("on_message を実装してください（実装の際，この行は削除してください）")
+    try:
+        # 1. msg.payload (バイト列) を文字列に変換し、JSON としてデコード
+        payload_str = msg.payload.decode("utf-8")
+        data = json.loads(payload_str)
+
+        # 2. ログに出力（受信したことを確認するため）
+        logger.info(f"Received message: {data}")
+
+        # 3. すでに用意されている save_reading() を呼び出して DB に保存
+        # data は dict なので、そのまま渡せます
+        save_reading(data)
+        
+        logger.info("Successfully saved to DB.")
+
+    except Exception as e:
+        # 4. エラー時は logger.error() でログ出力
+        logger.error(f"Error processing MQTT message: {e}")
     # --- ここまで ---
 
 
